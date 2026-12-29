@@ -254,7 +254,7 @@ const dist=(a,b,c,d)=>Math.hypot((d-b)*Math.cos((a+c)*Math.PI/360),c-a)*111195;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const NOTE='<p class="note">Malus village : plus il est loin, moins de monde vient (environ −2 % de public par km, estimation).</p>';
 const fm=m=>m===Infinity?'aucun':m<1000?Math.round(m)+' m':(m/1000).toFixed(1)+' km';
-const dbMax=d=>d===Infinity?170:Math.min(170,90+20*Math.log10(d/10));
+const dbMax=d=>d===Infinity?170:Math.min(170,98+20*Math.log10(d/10));
 const vf=d=>d===Infinity?.15:Math.max(.15,1-.02*d/1000);
 const pf=n=>n>=2e5?1:n<=2e4?.75:.75+.25*Math.log10(n/2e4);
 /* on ne garde de chaque tuile que l'utile, pour ménager la mémoire */
@@ -309,7 +309,7 @@ async function testPoint(lat,lon){
         for(let k=0;k<m;k++){const x=dist(lat,lon,g[1]+(q[1]-g[1])*k/m,g[0]+(q[0]-g[0])*k/m);w.t==='sentier'?path=Math.min(path,x):road=Math.min(road,x)}})}
     for(let i=0;i<hab.length;i+=3)if(Math.abs(hab[i]/1e4-lat)<.55&&dist(lat,lon,hab[i]/1e4,hab[i+1]/1e4)<=60000)pop+=hab[i+2];
     const max=Math.floor(dbMax(d<=1500?d:Math.max(1500,Math.min(vill.near,35000))));
-    const fiche=d>=1000?'Isolé':d>=600?'Risqué':'Exposé',db=+$('db').value,perdu=d>1500&&vill.near===Infinity;
+    const fiche=d>=900?'Isolé':d>=540?'Risqué':'Exposé',db=+$('db').value,perdu=d>1500&&vill.near===Infinity;
     const acces=road<=400?['Route ou piste',1]:path<=400?['Sentier seulement',.5]:['Aucun à 400 m',.15];
     const m=f=>f<1?`<em>malus −${Math.round(100*(1-f))} %</em>`:'';
     const color=max>=db?'#4ade80':perdu||max>=db-10?'#fbbf24':'#fb7185';
@@ -372,7 +372,7 @@ const disque=(t,r,k)=>{const f=circle(t,r,k),c=f.geometry.coordinates;f.geometry
 function draw(){
   const same=t=>picked&&t.lat===picked.lat&&t.lon===picked.lon;
   map.getSource('sel')?.setData(geo(top_.slice(0,shown).flatMap(t=>nearWays(t).map(w=>line(w.c,{t:w.t,on:same(t)?1:0})))));
-  map.getSource('ring')?.setData(geo([...(center&&R?[disque({lat:center[0],lon:center[1]},R,'rayon')]:[]),...(picked?[circle(picked,10*10**((+$('db').value-90)/20),'portee'),circle(picked,500,'zone')]:[])]));
+  map.getSource('ring')?.setData(geo([...(center&&R?[disque({lat:center[0],lon:center[1]},R,'rayon')]:[]),...(picked?[circle(picked,10*10**((+$('db').value-98)/20),'portee'),circle(picked,500,'zone')]:[])]));
 }
 const taken=p=>done.some(d=>dist(d[0],d[1],p.lat,p.lon)<500);
 function render(){
@@ -386,15 +386,15 @@ function render(){
   marks.forEach(m=>m.remove());marks=[];$('res').innerHTML='';
   top_.slice(0,shown).forEach((s,i)=>{
     const max=Math.floor(dbMax(s.d)),color=max>=db?'#4ade80':max>=db-10?'#fbbf24':'#fb7185',pos=s.lat.toFixed(5)+', '+s.lon.toFixed(5);
-    const km=dist(...(home||center),s.lat,s.lon)/1000,fiche=s.build===null||s.build>=1000?'Isolé':s.build>=600?'Risqué':'Exposé';
+    const km=dist(...(home||center),s.lat,s.lon)/1000,fiche=s.build===null||s.build>=900?'Isolé':s.build>=540?'Risqué':'Exposé';
     s.info={rang:i+1,coordonnees:pos,village:s.c.name,dB_sans_plainte:max,verdict:fiche,public_estime_pct:Math.round(100*vf(s.c.near)*pf(s.c.pop)),malus_village_pct:Math.round(100*(1-vf(s.c.near))),malus_habitants_pct:Math.round(100*(1-pf(s.c.pop)))};
-    const porte=Math.max(1000,10*10**((db-90)/20)),monMur=s.d>=porte?'Isolé':s.d>=.6*porte?'Risqué':'Exposé';
+    const porte=Math.max(900,10*10**((db-98)/20)),monMur=s.d>=porte?'Isolé':s.d>=.6*porte?'Risqué':'Exposé';
     const pub=s.info.public_estime_pct,mv=s.info.malus_village_pct,mh=s.info.malus_habitants_pct,m=x=>x?`malus −${x} %`:'aucun malus';
-    const recu=db-20*Math.log10(s.d/10),recuTxt=(recu>90?Math.ceil(recu*10)/10:recu.toFixed(1)).toLocaleString('fr');
+    const recu=db-20*Math.log10(s.d/10),recuTxt=(recu>98?Math.ceil(recu*10)/10:recu.toFixed(1)).toLocaleString('fr');
     const card=document.createElement('article');card.style.setProperty('--c',color);card.id='s'+i;
     card.innerHTML=`<div><strong>${max}</strong><br><small>dB max</small></div><div><b>${i+1}. ${esc(s.c.name)}</b><br><small>Public estimé ${pub} %${mv?` · −${mv} % car village à ${fm(s.c.near)}`:''}<b style="color:${color}">${max>=db?'Ton mur passe':'Baisse de '+(db-max)+' dB'}</b></small>${mh?`<span class="tag">⚠ Peu peuplé : −${mh} %</span>`:''}</div>
     <div class="plus"><div class="pop">Analyse : ${(Math.min(7200,60+6*km)/60).toFixed(1)} min · ${(.3*km).toFixed(1)} galettes<div class="dep">Calculé depuis ${home?'chez toi':'le centre de recherche'}${home&&String(home)===String(center)?'':' · <button class="chez">Le centre, c’est chez moi</button>'}</div>
-    <dl><dt>Fiche</dt><dd>${fiche}${monMur===fiche?'':`<em>${monMur} avec ton mur à ${db} dB</em>`}</dd>${s.d===Infinity?'<dt>Voisins</dt><dd>personne à la ronde</dd>':`<dt>Premier voisin</dt><dd>${s.build===null?'village à '+fm(s.c.near):'bâtiment à '+fm(s.build)}</dd><dt>Il reçoit</dt><dd>${recuTxt} dB<em style="color:${recu>90?'#fb7185':'#4ade80'}">${recu>90?'risque de plainte':'pas de plainte'} (seuil : 90 dB)</em></dd>`}</dl>
+    <dl><dt>Fiche</dt><dd>${fiche}${monMur===fiche?'':`<em>${monMur} avec ton mur à ${db} dB</em>`}</dd>${s.d===Infinity?'<dt>Voisins</dt><dd>personne à la ronde</dd>':`<dt>Premier voisin</dt><dd>${s.build===null?'village à '+fm(s.c.near):'bâtiment à '+fm(s.build)}</dd><dt>Il reçoit</dt><dd>${recuTxt} dB<em style="color:${recu>98?'#fb7185':'#4ade80'}">${recu>98?'risque de plainte':'pas de plainte'} (seuil : 98 dB)</em></dd>`}</dl>
     <dl><dt>Village à ${fm(s.c.near)}</dt><dd>${m(mv)}</dd><dt>Habitants (${s.c.pop.toLocaleString('fr')})</dt><dd>${m(mh)}</dd><dt>Accès route ou piste</dt><dd>aucun malus</dd></dl>${mv?NOTE:''}</div>
     <button class="done">Déjà analysé : masquer</button></div>`;
     const b=document.createElement('div');b.className='bulle';b.style.setProperty('--c',color);b.innerHTML=`<i>${i+1}</i><span>${max} dB</span>`;
@@ -485,6 +485,11 @@ $('theme').onclick=()=>{night=!night;themeText();try{localStorage.setItem('pts_t
 /* favoris et spots analysés */
 const lire=(k,d)=>{try{return JSON.parse(lu(k))||d}catch(e){return d}};
 let favs=lire('pts_fav',[]),cats=lire('pts_cats',['À tester','Validés']),page='',filtre='',minuteur;
+/* Nouvelles règles des voisins (seuil 98 dB) : on convertit une seule fois ce qui était enregistré */
+if(lire('pts_regles',0)!==98){const plus=x=>Math.min(170,x+8);
+  for(const f of favs){if(typeof f.db!=='number')continue;if(f.fiche==='Risqué'&&f.db>=129)f.fiche='Isolé';else if(f.fiche==='Exposé'&&f.db>=125)f.fiche='Risqué';f.db=plus(f.db)}
+  for(const d of done)if(typeof d[3]==='number')d[3]=plus(d[3]);
+  garde('pts_fav',JSON.stringify(favs));garde('pts_done',JSON.stringify(done));garde('pts_regles','98')}
 const meme=(a,b)=>dist(a.lat,a.lon,b.lat,b.lon)<100,favDe=s=>favs.find(f=>meme(f,s));
 const sauver=()=>{garde('pts_fav',JSON.stringify(favs));garde('pts_cats',JSON.stringify(cats));garde('pts_done',JSON.stringify(done));render();if(page)dessiner()};
 function ranger(ancre,spot,apres){
